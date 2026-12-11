@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ "Вход" if mode == "login" else "Регистрация" }} · Nimbus Photos{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block body %}
+<button class="icon-btn theme-toggle floating" data-theme-toggle title="Сменить тему" aria-label="Сменить тему">
+  <svg class="i i-moon"><use href="#i-moon"/></svg><svg class="i i-sun"><use href="#i-sun"/></svg>
+</button>
+
+<main class="auth">
+  <div class="auth-card">
+    <a class="brand brand-lg" href="{{ base }}/">
+      <span class="brand-mark"><svg class="i"><use href="#i-logo"/></svg></span>
+      Nimbus
+    </a>
+    <h1>{{ "С возвращением" if mode == "login" else "Создать аккаунт" }}</h1>
+    <p class="muted">{{ "Войдите, чтобы открыть свои фотографии" if mode == "login" else "Ваши фотографии в одном месте" }}</p>
+
+    {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+
+    <form method="post" class="form" autocomplete="on">
+      <label class="field">
+        <span>Логин</span>
+        <input name="username" value="{{ username }}" required minlength="3" maxlength="32"
+               autocomplete="username" autocapitalize="off" spellcheck="false" autofocus>
+      </label>
+      <label class="field">
+        <span>Пароль</span>
+        <input type="password" name="password" required minlength="{{ 6 if mode == 'register' else 1 }}"
+               autocomplete="{{ 'current-password' if mode == 'login' else 'new-password' }}">
+      </label>
+      {% if mode == "register" %}
+      <label class="field">
+        <span>Повторите пароль</span>
+        <input type="password" name="password2" required minlength="6" autocomplete="new-password">
+      </label>
+      {% endif %}
+      <button class="btn btn-primary btn-block" type="submit">{{ "Войти" if mode == "login" else "Зарегистрироваться" }}</button>
+    </form>
+
+    <p class="auth-switch">
+      {% if mode == "login" %}
+        Нет аккаунта? <a href="{{ base }}/register">Зарегистрироваться</a>
+      {% else %}
+        Уже есть аккаунт? <a href="{{ base }}/login">Войти</a>
+      {% endif %}
+    </p>
+  </div>
+  <a class="back-home" href="/"><svg class="i"><use href="#i-home"/></svg> На главную</a>
+</main>
+{% endblock %}

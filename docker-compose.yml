@@ -1,0 +1,49 @@
+# Nimbus Photos: приложение + PostgreSQL.
+# Наружу ничего не публикуется: запросы приходят через nginx-шлюз по сети "web".
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nimbus
+      POSTGRES_USER: nimbus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nimbus -d nimbus"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - internal
+
+  app:
+    image: ${IMAGE:-nimbus-photos:local}
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://nimbus:${POSTGRES_PASSWORD}@db:5432/nimbus
+      SECRET_KEY: ${SECRET_KEY:?задайте SECRET_KEY в .env}
+      BASE_PATH: /photos
+      TZ: ${TZ:-Europe/Moscow}
+    volumes:
+      - media:/data/media
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      internal: {}
+      web:
+        aliases:
+          - photos-app
+
+volumes:
+  pgdata:
+  media:
+
+networks:
+  internal: {}
+  web:
+    name: web
+    external: true

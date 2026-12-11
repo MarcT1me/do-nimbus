@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Nimbus Photos{% endblock %}
+{% block body_class %}app-page view-{{ view }}{% endblock %}
+{% block body %}
+<header class="topbar">
+  <a class="brand" href="{{ base }}/">
+    <span class="brand-mark"><svg class="i"><use href="#i-logo"/></svg></span>
+    Nimbus <span class="brand-sub">Photos</span>
+  </a>
+  <div class="topbar-actions">
+    {% if view != "trash" %}
+    <button class="btn btn-primary" data-upload>
+      <svg class="i"><use href="#i-upload"/></svg><span class="hide-sm">Загрузить</span>
+    </button>
+    {% endif %}
+    <button class="icon-btn" data-theme-toggle title="Сменить тему" aria-label="Сменить тему">
+      <svg class="i i-moon"><use href="#i-moon"/></svg><svg class="i i-sun"><use href="#i-sun"/></svg>
+    </button>
+    <div class="user-menu">
+      <button class="avatar" data-menu title="{{ user.username }}">{{ user.username[0]|upper }}</button>
+      <div class="menu" hidden>
+        <div class="menu-head">
+          <div class="avatar avatar-sm">{{ user.username[0]|upper }}</div>
+          <div><b>{{ user.username }}</b><div class="muted small">{{ stats.total }} фото · {{ stats.used|size }}</div></div>
+        </div>
+        <a class="menu-item" href="/"><svg class="i"><use href="#i-home"/></svg>Главная страница</a>
+        <form method="post" action="{{ base }}/logout">
+          <button class="menu-item" type="submit"><svg class="i"><use href="#i-logout"/></svg>Выйти</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <a class="nav-item {{ 'active' if view == 'all' }}" href="{{ base }}/">
+      <svg class="i"><use href="#i-photos"/></svg><span>Фото</span><em>{{ stats.total or "" }}</em>
+    </a>
+    <a class="nav-item {{ 'active' if view == 'favorites' }}" href="{{ base }}/favorites">
+      <svg class="i"><use href="#i-star"/></svg><span>Избранное</span><em>{{ stats.favorites or "" }}</em>
+    </a>
+    <a class="nav-item {{ 'active' if view == 'trash' }}" href="{{ base }}/trash">
+      <svg class="i"><use href="#i-trash"/></svg><span>Корзина</span><em>{{ stats.trash or "" }}</em>
+    </a>
+    <div class="storage">
+      <div class="storage-row"><svg class="i"><use href="#i-cloud"/></svg>Хранилище</div>
+      <div class="storage-used">{{ stats.used|size }}</div>
+      <div class="muted small">занято · без ограничений</div>
+    </div>
+  </nav>
+
+  <main class="content">
+    <div class="page-head">
+      <div>
+        <h1>{{ title }}</h1>
+        {% if count %}<p class="muted">{{ count }} фото</p>{% endif %}
+      </div>
+      {% if view == "trash" and count %}
+      <button class="btn btn-ghost-danger" data-empty-trash><svg class="i"><use href="#i-trash"/></svg>Очистить корзину</button>
+      {% endif %}
+    </div>
+
+    {% if view == "trash" and count %}
+    <div class="notice">Фото в корзине удаляются навсегда через {{ trash_days }} дней. Откройте фото, чтобы восстановить его.</div>
+    {% endif %}
+
+    {% if not groups %}
+    <div class="empty">
+      <div class="empty-art">
+        <svg class="i"><use href="#i-{{ 'trash' if view == 'trash' else ('star' if view == 'favorites' else 'photos') }}"/></svg>
+      </div>
+      <h2>{{ empty_title }}</h2>
+      <p class="muted">{{ empty_text }}</p>
+      {% if view == "all" %}
+      <button class="btn btn-primary" data-upload><svg class="i"><use href="#i-upload"/></svg>Загрузить фото</button>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% for label, items in groups %}
+    <section class="day">
+      {% if label %}<h3 class="day-title">{{ label }}</h3>{% endif %}
+      <div class="grid">
+        {% for p in items %}
+        <figure class="tile {{ 'is-fav' if p.favorite }}" tabindex="0"
+                data-id="{{ p.id }}" data-name="{{ p.original_name }}" data-fav="{{ 1 if p.favorite else 0 }}"
+                data-info="{{ p.width }}×{{ p.height }} · {{ p.size|size }}">
+          <img src="{{ base }}/media/{{ p.id }}/thumb" alt="{{ p.original_name }}" loading="lazy" decoding="async">
+          {% if view != "trash" %}
+          <button class="tile-star" data-fav-btn title="В избранное" aria-label="В избранное">
+            <svg class="i"><use href="#i-star"/></svg>
+          </button>
+          {% endif %}
+        </figure>
+        {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+  </main>
+</div>
+
+<input type="file" id="fileInput" accept="image/*" multiple hidden>
+
+<div class="dropzone" id="dropzone">
+  <div class="dropzone-inner">
+    <svg class="i"><use href="#i-upload"/></svg>
+    <b>Отпустите, чтобы загрузить</b>
+  </div>
+</div>
+
+<div class="viewer" id="viewer" hidden>
+  <div class="viewer-bar">
+    <button class="icon-btn dark" data-v="close" title="Закрыть (Esc)"><svg class="i"><use href="#i-close"/></svg></button>
+    <div class="viewer-meta"><b id="vName"></b><span id="vInfo"></span></div>
+    <div class="viewer-actions">
+      {% if view == "trash" %}
+      <button class="btn btn-light" data-v="restore"><svg class="i"><use href="#i-restore"/></svg><span class="hide-sm">Восстановить</span></button>
+      <button class="icon-btn dark danger" data-v="purge" title="Удалить навсегда"><svg class="i"><use href="#i-trash"/></svg></button>
+      {% else %}
+      <button class="icon-btn dark" data-v="fav" title="Избранное (F)"><svg class="i"><use href="#i-star"/></svg></button>
+      <a class="icon-btn dark" data-v="download" title="Скачать"><svg class="i"><use href="#i-download"/></svg></a>
+      <button class="icon-btn dark" data-v="trash" title="В корзину (Del)"><svg class="i"><use href="#i-trash"/></svg></button>
+      {% endif %}
+    </div>
+  </div>
+  <button class="viewer-nav prev" data-v="prev" aria-label="Назад"><svg class="i"><use href="#i-left"/></svg></button>
+  <div class="viewer-stage"><img id="vImg" alt=""></div>
+  <button class="viewer-nav next" data-v="next" aria-label="Вперёд"><svg class="i"><use href="#i-right"/></svg></button>
+</div>
+
+<dialog class="confirm" id="confirm">
+  <form method="dialog">
+    <h3 id="cTitle"></h3>
+    <p class="muted" id="cText"></p>
+    <div class="confirm-actions">
+      <button class="btn btn-ghost" value="cancel">Отмена</button>
+      <button class="btn btn-danger" value="ok" id="cOk">Удалить</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
